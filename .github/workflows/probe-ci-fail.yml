@@ -1,0 +1,29 @@
+name: probe-ci-fail
+# Probe fuer den ci-failed-Trigger. Nur manuell (workflow_dispatch). Mit fail=true endet der Lauf rot (exit 1),
+# mit fail=false gruen. Aendert nichts im Repo, kein Netzwerk, keine Secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      fail:
+        description: "true = Lauf wird absichtlich rot (Probe-Fehler)"
+        type: choice
+        options:
+          - "false"
+          - "true"
+        default: "false"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Probe
+        env:
+          FAIL: ${{ inputs.fail }}
+        run: |
+          if [ "$FAIL" = "true" ]; then
+            echo "Absichtlicher Probe-Fehler (fail=true)"
+            exit 1
+          fi
+          echo "Probe gruen (fail=false)"

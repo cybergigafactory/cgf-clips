@@ -36,9 +36,19 @@ jobs:
           BUFFER_CHANNEL_ID_X: ${{ secrets.BUFFER_CHANNEL_ID_X }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
-            python3 .github/scripts/cleanup_clips.py --dry-run
+            ARGS="--dry-run"
           else
-            python3 .github/scripts/cleanup_clips.py
+            ARGS=""
           fi
+          # Stabilitaet: ein zweiter Versuch nach 90 s, rot nur wenn beide scheitern. Das Script ist wiederholbar
+          # (bricht bei Fehler ab, ohne zu loeschen, und liest origin/main neu).
+          for attempt in 1 2; do
+            python3 .github/scripts/cleanup_clips.py $ARGS && exit 0
+            if [ "$attempt" = 1 ]; then
+              echo "::warning::Versuch 1 fehlgeschlagen, neuer Versuch in 90 s"
+              sleep 90
+            fi
+          done
+          exit 1

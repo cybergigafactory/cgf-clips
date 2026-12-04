@@ -25,7 +25,16 @@ jobs:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_ORG_ID: ${{ secrets.BUFFER_ORG_ID }}
           BUFFER_CHANNEL_ID_X: ${{ secrets.BUFFER_CHANNEL_ID_X }}
-        run: python3 .github/scripts/check_links.py
+        run: |
+          # Stabilitaet: ein zweiter Versuch nach 90 s, rot nur wenn beide scheitern (Netzwerk-Wackler wecken nicht).
+          for attempt in 1 2; do
+            python3 .github/scripts/check_links.py && exit 0
+            if [ "$attempt" = 1 ]; then
+              echo "::warning::Versuch 1 fehlgeschlagen, neuer Versuch in 90 s"
+              sleep 90
+            fi
+          done
+          exit 1
       - name: Keepalive (re-enable this workflow so GitHub does not pause it after 60 days without repo activity)
         if: always()
         continue-on-error: true
